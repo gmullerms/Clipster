@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media.Animation;
 using Clipster.ViewModels;
 
 namespace Clipster.App.Views;
@@ -18,6 +19,9 @@ public partial class SettingsWindow : Window
         {
             ApiKeyBox.Password = _viewModel.ApiKey;
             ClaudeKeyBox.Password = _viewModel.ClaudeApiKey;
+
+            if (Resources["WindowFadeIn"] is Storyboard sb)
+                sb.Begin(this);
         };
     }
 
@@ -34,6 +38,15 @@ public partial class SettingsWindow : Window
     private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         DragMove();
+    }
+
+    private void Window_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape)
+        {
+            Close();
+            e.Handled = true;
+        }
     }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e)

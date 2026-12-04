@@ -7,68 +7,111 @@
         WindowStartupLocation="CenterScreen"
         Topmost="True"
         ShowInTaskbar="False"
-        Width="560" Height="80"
+        Width="600" Height="90"
         ResizeMode="NoResize"
         Deactivated="Window_Deactivated"
         FocusManager.FocusedElement="{Binding ElementName=PromptInput}">
 
-    <Border CornerRadius="14" Margin="10"
-            BorderBrush="#FF3A3A5C" BorderThickness="1.5">
+    <Window.Resources>
+        <Storyboard x:Key="SpotlightIn">
+            <DoubleAnimation Storyboard.TargetName="PromptCard"
+                             Storyboard.TargetProperty="Opacity"
+                             From="0" To="1" Duration="0:0:0.18">
+                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation Storyboard.TargetName="CardSlide"
+                             Storyboard.TargetProperty="Y"
+                             From="-10" To="0" Duration="0:0:0.2">
+                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation Storyboard.TargetName="CardScale"
+                             Storyboard.TargetProperty="ScaleX"
+                             From="0.97" To="1" Duration="0:0:0.2">
+                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+            <DoubleAnimation Storyboard.TargetName="CardScale"
+                             Storyboard.TargetProperty="ScaleY"
+                             From="0.97" To="1" Duration="0:0:0.2">
+                <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+        </Storyboard>
+
+        <Geometry x:Key="MiniClipGlyph">
+            M 12,3 C 7,3 4,7 4,12 L 4,24 C 4,30 8,34 14,34 C 20,34 24,30 24,24 L 24,10 C 24,6 21,3 17,3 C 13,3 10,6 10,10 L 10,22 C 10,25 12,27 15,27 C 18,27 20,25 20,22 L 20,13
+        </Geometry>
+    </Window.Resources>
+
+    <Border x:Name="PromptCard"
+            CornerRadius="16"
+            Margin="14,12"
+            BorderBrush="{StaticResource GlassBorderGradientBrush}"
+            BorderThickness="1.4"
+            RenderTransformOrigin="0.5,0.5"
+            Effect="{StaticResource WindowShadow}">
+        <Border.RenderTransform>
+            <TransformGroup>
+                <ScaleTransform x:Name="CardScale" ScaleX="1" ScaleY="1"/>
+                <TranslateTransform x:Name="CardSlide" X="0" Y="0"/>
+            </TransformGroup>
+        </Border.RenderTransform>
         <Border.Background>
             <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                <GradientStop Color="#F01E1E2E" Offset="0"/>
-                <GradientStop Color="#F0252540" Offset="1"/>
+                <GradientStop Color="#F6161829" Offset="0"/>
+                <GradientStop Color="#F61C1F36" Offset="1"/>
             </LinearGradientBrush>
         </Border.Background>
-        <Border.Effect>
-            <DropShadowEffect BlurRadius="25" ShadowDepth="5" Opacity="0.6" Color="#000000"/>
-        </Border.Effect>
 
-        <Grid Margin="6,4">
+        <Grid Margin="10,6">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
 
-            <!-- Clipster icon -->
-            <Border Grid.Column="0" Width="34" Height="34" CornerRadius="10"
-                    Margin="4,0,8,0" VerticalAlignment="Center">
-                <Border.Background>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#FF4472C4" Offset="0"/>
-                        <GradientStop Color="#FF6B5CE7" Offset="1"/>
-                    </LinearGradientBrush>
-                </Border.Background>
-                <TextBlock Text="&#x1F4CE;" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <!-- Glossy Clipster vector badge -->
+            <Border Grid.Column="0" Width="38" Height="38" CornerRadius="11"
+                    Margin="2,0,10,0" VerticalAlignment="Center"
+                    Background="{StaticResource AccentGradientBrush}">
+                <Viewbox Width="20" Height="20" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Path Data="{StaticResource MiniClipGlyph}" Stroke="White" StrokeThickness="2.5"
+                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="Transparent"/>
+                </Viewbox>
             </Border>
 
             <!-- Input -->
             <Grid Grid.Column="1" VerticalAlignment="Center">
-                <TextBlock Text="Ask Clipster... (response copied to clipboard)"
-                           FontSize="14" FontFamily="Segoe UI"
-                           Foreground="#FF555566"
-                           VerticalAlignment="Center" Margin="8,0"
+                <TextBlock Text="Ask Clipster anything... (copied straight to clipboard)"
+                           FontSize="14.5" FontFamily="Segoe UI"
+                           Foreground="{StaticResource TextMutedBrush}"
+                           VerticalAlignment="Center" Margin="6,0"
                            IsHitTestVisible="False"
                            x:Name="PlaceholderText"/>
                 <TextBox x:Name="PromptInput"
-                         FontSize="14" FontFamily="Segoe UI"
-                         Foreground="#FFE0E0F0"
-                         CaretBrush="#FF6B5CE7"
+                         FontSize="14.5" FontFamily="Segoe UI"
+                         Foreground="{StaticResource TextPrimaryBrush}"
+                         CaretBrush="{StaticResource AccentVioletBrush}"
+                         SelectionBrush="#556C63FF"
                          Background="Transparent"
                          BorderThickness="0"
-                         Padding="8,6"
+                         Padding="6,6"
                          VerticalContentAlignment="Center"
                          KeyDown="PromptInput_KeyDown"
                          TextChanged="PromptInput_TextChanged"/>
             </Grid>
 
-            <!-- Submit hint -->
-            <Border Grid.Column="2" CornerRadius="6" Padding="8,4" Margin="4,0"
-                    Background="#FF2A2A40" VerticalAlignment="Center">
-                <TextBlock x:Name="HintText" Text="Enter &#x21B5;" FontSize="11"
-                           Foreground="#FF555566" VerticalAlignment="Center"/>
-            </Border>
+            <!-- Keycap hint pills -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,2,0">
+                <Border CornerRadius="6" Padding="7,4" Margin="0,0,5,0"
+                        Background="#FF22263E" BorderBrush="#FF323759" BorderThickness="1">
+                    <TextBlock Text="Esc" FontSize="10.5" FontWeight="Medium"
+                               Foreground="{StaticResource TextMutedBrush}"/>
+                </Border>
+                <Border CornerRadius="6" Padding="8,4"
+                        Background="#FF282D4D" BorderBrush="#FF464D7C" BorderThickness="1">
+                    <TextBlock x:Name="HintText" Text="Enter &#x21B5;" FontSize="10.5" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextSecondaryBrush}"/>
+                </Border>
+            </StackPanel>
         </Grid>
     </Border>
 </Window>

@@ -26,10 +26,25 @@ public partial class ClipsterOverlayWindow : Window
     [DllImport("user32.dll")]
     private static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint uFlags);
 
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetCursorPos(out POINT lpPoint);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct POINT
+    {
+        public int X;
+        public int Y;
+    }
+
     private readonly IClipboardService? _clipboardService;
     private readonly ITipService? _tipService;
     private DispatcherTimer? _topmostTimer;
+    private DispatcherTimer? _eyeTrackTimer;
     private DateTime _lastMouseDown;
+    private double _lastBubbleHeight;
+    private double _currentEyeX;
+    private double _currentEyeY;
 
     public ClipsterOverlayWindow(
         ClipsterOverlayViewModel viewModel,
@@ -68,6 +83,8 @@ public partial class ClipsterOverlayWindow : Window
 
         Loaded += OnLoaded;
         Closed += OnClosed;
+        SpeechBubble.SizeChanged += OnSpeechBubbleSizeChanged;
+        SpeechBubble.IsVisibleChanged += OnSpeechBubbleVisibilityChanged;
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -90,8 +107,8 @@ public partial class ClipsterOverlayWindow : Window
         }
         else
         {
-            Left = workArea.Right - ActualWidth - 20;
-            Top = workArea.Bottom - ActualHeight - 20;
+            Left = workArea.Right - ActualWidth - 28;
+            Top = workArea.Bottom - ActualHeight - 24;
         }
 
         // Enforce topmost via Win32 and keep enforcing periodically
@@ -99,6 +116,11 @@ public partial class ClipsterOverlayWindow : Window
         _topmostTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
         _topmostTimer.Tick += (_, _) => EnforceTopmost();
         _topmostTimer.Start();
+
+        // Subtle cursor-tracking eyes while idle
+        _eyeTrackTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(45) };
+        _eyeTrackTimer.Tick += (_, _) => UpdateEyeTracking();
+        _eyeTrackTimer.Start();
 
         // Start clipboard monitoring
         if (_clipboardService != null && _settingsService.Settings.EnableClipboardMonitoring)
@@ -123,10 +145,78 @@ public partial class ClipsterOverlayWindow : Window
             Dispatcher.Invoke(() =>
             {
                 _windowManager.ShowBubble(
-                    "Hi! I'm Clipster! Click me to chat, or I'll pop up with tips!",
+                    "Hi! I'm Clipster! Click me to chat, or press Ctrl+Shift+Space for a quick prompt.",
                     TimeSpan.FromSeconds(8));
             });
         });
+    }
+
+    private void UpdateEyeTracking()
+    {
+        if (!IsVisible || _animationService.CurrentState != AnimationState.Idle)
+            return;
+
+        if (!GetCursorPos(out var cursor))
+            return;
+
+        try
+        {
+            var eyeAnchor = CharacterHost.PointToScreen(
+                new Point(CharacterHost.ActualWidth * 0.5, CharacterHost.ActualHeight * 0.36));
+
+            var dx = cursor.X - eyeAnchor.X;
+            var dy = cursor.Y - eyeAnchor.Y;
+            var dist = Math.Sqrt(dx * dx + dy * dy);
+
+            double targetX = 0;
+            double targetY = 0;
+            if (dist > 8)
+            {
+                // Smoothly saturate gaze over ~320px distance
+                var strength = Math.Min(1.0, dist / 320.0);
+                targetX = (dx / dist) * 3.0 * strength;
+                targetY = (dy / dist) * 2.5 * strength;
+            }
+
+            // Gentle lerp for organic eye motion
+            _currentEyeX += (targetX - _currentEyeX) * 0.22;
+            _currentEyeY += (targetY - _currentEyeY) * 0.22;
+
+            if (_settingsService.Settings.CharacterStyle == CharacterStyle.Modern)
+                VectorClipster.SetEyeOffset(_currentEyeX, _currentEyeY);
+            else
+                ClassicClipster.SetEyeOffset(_currentEyeX, _currentEyeY);
+        }
+        catch
+        {
+            // Ignore transient visual-tree detach during shutdown
+        }
+    }
+
+    private void OnSpeechBubbleSizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        AdjustTopForBubbleHeight(SpeechBubble.Visibility == Visibility.Visible ? e.NewSize.Height + SpeechBubble.Margin.Bottom : 0);
+    }
+
+    private void OnSpeechBubbleVisibilityChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        var newHeight = SpeechBubble.Visibility == Visibility.Visible
+            ? SpeechBubble.ActualHeight + SpeechBubble.Margin.Bottom
+            : 0;
+        AdjustTopForBubbleHeight(newHeight);
+    }
+
+    private void AdjustTopForBubbleHeight(double newBubbleHeight)
+    {
+        var delta = newBubbleHeight - _lastBubbleHeight;
+        if (Math.Abs(delta) < 0.5) return;
+
+        _lastBubbleHeight = newBubbleHeight;
+        var workArea = SystemParameters.WorkArea;
+        var targetTop = Top - delta;
+        Top = Math.Max(workArea.Top + 4, Math.Min(targetTop, workArea.Bottom - CharacterHost.ActualHeight));
     }
 
     private void EnforceTopmost()
@@ -139,6 +229,9 @@ public partial class ClipsterOverlayWindow : Window
     private void OnClosed(object? sender, EventArgs e)
     {
         _topmostTimer?.Stop();
+        _eyeTrackTimer?.Stop();
+        SpeechBubble.SizeChanged -= OnSpeechBubbleSizeChanged;
+        SpeechBubble.IsVisibleChanged -= OnSpeechBubbleVisibilityChanged;
         _tipService?.Stop();
         if (_tipService != null)
             _tipService.TipReady -= OnTipReady;
@@ -245,7 +338,7 @@ public partial class ClipsterOverlayWindow : Window
     private void Window_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
         _viewModel.PositionX = Left;
-        _viewModel.PositionY = Top;
+        _viewModel.PositionY = Top + _lastBubbleHeight;
         _viewModel.SavePositionCommand.Execute(null);
     }
 

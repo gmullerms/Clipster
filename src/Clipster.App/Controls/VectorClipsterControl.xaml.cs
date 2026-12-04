@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media.Animation;
 using Clipster.Core.Models;
 
@@ -8,6 +9,7 @@ namespace Clipster.App.Controls;
 public partial class VectorClipsterControl : UserControl
 {
     private Storyboard? _currentStoryboard;
+    private AnimationState _currentState = AnimationState.Idle;
 
     public event EventHandler? AnimationCompleted;
 
@@ -19,6 +21,7 @@ public partial class VectorClipsterControl : UserControl
 
     public void PlayState(AnimationState state)
     {
+        _currentState = state;
         _currentStoryboard?.Stop(this);
         ResetTransforms();
 
@@ -55,10 +58,31 @@ public partial class VectorClipsterControl : UserControl
         }
     }
 
+    public void SetEyeOffset(double offsetX, double offsetY)
+    {
+        if (_currentState != AnimationState.Idle) return;
+        LeftPupilPos.X = offsetX;
+        LeftPupilPos.Y = offsetY;
+        RightPupilPos.X = offsetX;
+        RightPupilPos.Y = offsetY;
+    }
+
     public void StopAnimation()
     {
         _currentStoryboard?.Stop(this);
         ResetTransforms();
+    }
+
+    private void OnCharacterMouseEnter(object sender, MouseEventArgs e)
+    {
+        if (Resources["HoverEnterAnimation"] is Storyboard sb)
+            sb.Begin(this, true);
+    }
+
+    private void OnCharacterMouseLeave(object sender, MouseEventArgs e)
+    {
+        if (Resources["HoverLeaveAnimation"] is Storyboard sb)
+            sb.Begin(this, true);
     }
 
     private void ResetTransforms()
@@ -79,10 +103,12 @@ public partial class VectorClipsterControl : UserControl
         LeftBrowPos.Y = 0;
         RightBrowPos.Y = 0;
         MouthScale.ScaleX = 1;
-        MouthScale.ScaleY = 0.3; // Default resting smile
-        Shadow.Opacity = 0.18;
+        MouthScale.ScaleY = 0.55;
+        Shadow.Opacity = 0.28;
+        AmbientAura.Opacity = 0.5;
         Sparkle1.Opacity = 0;
         Sparkle2.Opacity = 0;
         Sparkle3.Opacity = 0;
+        Sparkle4.Opacity = 0;
     }
 }

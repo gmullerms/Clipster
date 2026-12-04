@@ -1,28 +1,53 @@
+using System.Diagnostics;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
+using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace Clipster.App.Controls;
 
 /// <summary>
-/// A RichTextBox-based control that renders a subset of Markdown as formatted WPF elements.
-/// Supports bold, italic, inline code, fenced code blocks, headings, bullet lists,
-/// numbered lists, and links.
+/// A RichTextBox-based control that renders Markdown cleanly in dark glass styling.
+/// Supports headings, bold, italic, inline code pills, fenced code blocks with Copy buttons,
+/// bullet/numbered lists, blockquotes, and safe http/https links.
 /// </summary>
 public class MarkdownTextBlock : RichTextBox
 {
-    // Fonts
     private static readonly FontFamily MonospaceFont = new("Cascadia Code, Consolas, Courier New");
     private static readonly FontFamily DefaultFont = new("Segoe UI");
 
-    // Code block styling
-    private static readonly SolidColorBrush CodeBlockBackground = new(Color.FromRgb(0x1A, 0x1A, 0x2E));
-    private static readonly SolidColorBrush CodeBlockForeground = new(Color.FromRgb(0xE0, 0xE0, 0xF0));
+    private static readonly SolidColorBrush DefaultTextForeground = new(Color.FromRgb(0xF1, 0xF3, 0xFA));
+    private static readonly SolidColorBrush HeadingForeground = new(Color.FromRgb(0xFF, 0xFF, 0xFF));
+    private static readonly SolidColorBrush CodeBlockBackground = new(Color.FromRgb(0x11, 0x13, 0x20));
+    private static readonly SolidColorBrush CodeHeaderBackground = new(Color.FromRgb(0x18, 0x1B, 0x2E));
+    private static readonly SolidColorBrush CodeBorderBrush = new(Color.FromRgb(0x2E, 0x33, 0x52));
+    private static readonly SolidColorBrush CodeBlockForeground = new(Color.FromRgb(0xE6, 0xEA, 0xF8));
+    private static readonly SolidColorBrush CodeHeaderForeground = new(Color.FromRgb(0x8E, 0x96, 0xB8));
 
-    // Inline code styling
-    private static readonly SolidColorBrush InlineCodeBackground = new(Color.FromRgb(0x2A, 0x2A, 0x40));
+    private static readonly SolidColorBrush InlineCodeBackground = new(Color.FromRgb(0x2B, 0x30, 0x4E));
+    private static readonly SolidColorBrush InlineCodeForeground = new(Color.FromRgb(0xC9, 0xBC, 0xFF));
+    private static readonly SolidColorBrush LinkForeground = new(Color.FromRgb(0x7E, 0xA8, 0xFF));
+    private static readonly SolidColorBrush QuoteBorderBrush = new(Color.FromRgb(0x6C, 0x63, 0xFF));
+    private static readonly SolidColorBrush QuoteForeground = new(Color.FromRgb(0xC2, 0xCA, 0xE6));
+
+    static MarkdownTextBlock()
+    {
+        DefaultTextForeground.Freeze();
+        HeadingForeground.Freeze();
+        CodeBlockBackground.Freeze();
+        CodeHeaderBackground.Freeze();
+        CodeBorderBrush.Freeze();
+        CodeBlockForeground.Freeze();
+        CodeHeaderForeground.Freeze();
+        InlineCodeBackground.Freeze();
+        InlineCodeForeground.Freeze();
+        LinkForeground.Freeze();
+        QuoteBorderBrush.Freeze();
+        QuoteForeground.Freeze();
+    }
 
     public static readonly DependencyProperty MarkdownTextProperty = DependencyProperty.Register(
         nameof(MarkdownText),
@@ -42,24 +67,64 @@ public class MarkdownTextBlock : RichTextBox
         IsDocumentEnabled = true;
         BorderThickness = new Thickness(0);
         Background = Brushes.Transparent;
+        Foreground = DefaultTextForeground;
         Padding = new Thickness(0);
-        Document = new FlowDocument { FontFamily = DefaultFont };
+        Margin = new Thickness(0);
+        VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
+        HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled;
+        Focusable = true;
+        Document = new FlowDocument
+        {
+            FontFamily = DefaultFont,
+            Foreground = DefaultTextForeground,
+            PagePadding = new Thickness(0)
+        };
 
-        // Freeze brushes for performance
-        CodeBlockBackground.Freeze();
-        CodeBlockForeground.Freeze();
-        InlineCodeBackground.Freeze();
+        // Forward mouse wheel to parent ScrollViewer so chat scrolls smoothly
+        PreviewMouseWheel += OnPreviewMouseWheel;
+    }
+
+    protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.Property == ForegroundProperty && Document != null && e.NewValue is Brush brush)
+        {
+            Document.Foreground = brush;
+        }
+    }
+
+    private void OnPreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (!e.Handled)
+        {
+            e.Handled = true;
+            var args = new MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
+            {
+                RoutedEvent = UIElement.MouseWheelEvent,
+                Source = sender
+            };
+            if (Parent is UIElement parent)
+                parent.RaiseEvent(args);
+        }
     }
 
     private static void OnMarkdownTextChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is MarkdownTextBlock control)
-            control.RenderMarkdown((string)e.NewValue ?? string.Empty);
+            control.RenderMarkdown(e.NewValue as string ?? string.Empty);
     }
 
     private void RenderMarkdown(string markdown)
     {
-        var doc = new FlowDocument { FontFamily = DefaultFont, FontSize = FontSize };
+        var doc = new FlowDocument
+        {
+            FontFamily = DefaultFont,
+            FontSize = FontSize,
+            Foreground = Foreground,
+            PagePadding = new Thickness(0),
+            LineHeight = 20
+        };
+
         if (string.IsNullOrEmpty(markdown))
         {
             Document = doc;
@@ -73,9 +138,11 @@ public class MarkdownTextBlock : RichTextBox
         {
             var line = lines[i];
 
-            // Fenced code block (``` ... ```)
-            if (line.TrimStart().StartsWith("```"))
+            // Fenced code block (```lang ... ```)
+            var trimmedStart = line.TrimStart();
+            if (trimmedStart.StartsWith("```"))
             {
+                var language = trimmedStart[3..].Trim();
                 i++;
                 var codeLines = new List<string>();
                 while (i < lines.Length && !lines[i].TrimStart().StartsWith("```"))
@@ -85,7 +152,7 @@ public class MarkdownTextBlock : RichTextBox
                 }
                 if (i < lines.Length) i++; // skip closing ```
 
-                doc.Blocks.Add(CreateCodeBlock(string.Join("\n", codeLines)));
+                doc.Blocks.Add(CreateCodeBlock(string.Join("\n", codeLines), language));
                 continue;
             }
 
@@ -100,15 +167,37 @@ public class MarkdownTextBlock : RichTextBox
                 continue;
             }
 
+            // Blockquote (> text)
+            if (trimmedStart.StartsWith("> "))
+            {
+                var quoteText = trimmedStart[2..];
+                var quotePara = new Paragraph
+                {
+                    Margin = new Thickness(0, 4, 0, 4),
+                    Padding = new Thickness(10, 4, 4, 4),
+                    BorderBrush = QuoteBorderBrush,
+                    BorderThickness = new Thickness(3, 0, 0, 0),
+                    Foreground = QuoteForeground
+                };
+                quotePara.Inlines.AddRange(ParseInlines(quoteText));
+                doc.Blocks.Add(quotePara);
+                i++;
+                continue;
+            }
+
             // Bullet list (- or * items)
             if (Regex.IsMatch(line, @"^\s*[-*]\s+"))
             {
-                var listBlock = new List { MarkerStyle = TextMarkerStyle.Disc };
+                var listBlock = new List
+                {
+                    MarkerStyle = TextMarkerStyle.Disc,
+                    Margin = new Thickness(0, 3, 0, 3),
+                    Padding = new Thickness(18, 0, 0, 0)
+                };
                 while (i < lines.Length && Regex.IsMatch(lines[i], @"^\s*[-*]\s+"))
                 {
                     var itemText = Regex.Replace(lines[i], @"^\s*[-*]\s+", "");
-                    var listItem = new ListItem(CreateInlineParagraph(itemText));
-                    listBlock.ListItems.Add(listItem);
+                    listBlock.ListItems.Add(new ListItem(CreateInlineParagraph(itemText)));
                     i++;
                 }
                 doc.Blocks.Add(listBlock);
@@ -118,26 +207,28 @@ public class MarkdownTextBlock : RichTextBox
             // Numbered list (1. 2. etc.)
             if (Regex.IsMatch(line, @"^\s*\d+\.\s+"))
             {
-                var listBlock = new List { MarkerStyle = TextMarkerStyle.Decimal };
+                var listBlock = new List
+                {
+                    MarkerStyle = TextMarkerStyle.Decimal,
+                    Margin = new Thickness(0, 3, 0, 3),
+                    Padding = new Thickness(20, 0, 0, 0)
+                };
                 while (i < lines.Length && Regex.IsMatch(lines[i], @"^\s*\d+\.\s+"))
                 {
                     var itemText = Regex.Replace(lines[i], @"^\s*\d+\.\s+", "");
-                    var listItem = new ListItem(CreateInlineParagraph(itemText));
-                    listBlock.ListItems.Add(listItem);
+                    listBlock.ListItems.Add(new ListItem(CreateInlineParagraph(itemText)));
                     i++;
                 }
                 doc.Blocks.Add(listBlock);
                 continue;
             }
 
-            // Blank line
             if (string.IsNullOrWhiteSpace(line))
             {
                 i++;
                 continue;
             }
 
-            // Regular paragraph
             doc.Blocks.Add(CreateInlineParagraph(line));
             i++;
         }
@@ -149,19 +240,18 @@ public class MarkdownTextBlock : RichTextBox
     {
         double fontSize = level switch
         {
-            1 => 24,
-            2 => 20,
-            3 => 18,
-            4 => 16,
-            5 => 14,
-            _ => 13
+            1 => 18,
+            2 => 16,
+            3 => 14.5,
+            _ => 13.5
         };
 
         var paragraph = new Paragraph
         {
             FontSize = fontSize,
-            FontWeight = FontWeights.Bold,
-            Margin = new Thickness(0, 4, 0, 2)
+            FontWeight = FontWeights.SemiBold,
+            Foreground = HeadingForeground,
+            Margin = new Thickness(0, 6, 0, 3)
         };
         paragraph.Inlines.AddRange(ParseInlines(text));
         return paragraph;
@@ -169,57 +259,112 @@ public class MarkdownTextBlock : RichTextBox
 
     private static Paragraph CreateInlineParagraph(string text)
     {
-        var paragraph = new Paragraph { Margin = new Thickness(0, 2, 0, 2) };
+        var paragraph = new Paragraph { Margin = new Thickness(0, 2, 0, 3) };
         paragraph.Inlines.AddRange(ParseInlines(text));
         return paragraph;
     }
 
-    private static BlockUIContainer CreateCodeBlock(string code)
+    private static BlockUIContainer CreateCodeBlock(string code, string language)
     {
+        var headerGrid = new Grid();
+        headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var langLabel = new TextBlock
+        {
+            Text = string.IsNullOrWhiteSpace(language) ? "code" : language.ToLowerInvariant(),
+            FontFamily = MonospaceFont,
+            FontSize = 10.5,
+            Foreground = CodeHeaderForeground,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        Grid.SetColumn(langLabel, 0);
+        headerGrid.Children.Add(langLabel);
+
+        var copyBtn = new Button
+        {
+            Content = "Copy",
+            FontFamily = DefaultFont,
+            FontSize = 10.5,
+            Foreground = CodeHeaderForeground,
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            Padding = new Thickness(6, 2, 6, 2),
+            Cursor = Cursors.Hand
+        };
+        copyBtn.Click += (_, _) =>
+        {
+            try
+            {
+                Clipboard.SetText(code);
+                copyBtn.Content = "Copied ✓";
+                var reset = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.8) };
+                reset.Tick += (_, _) =>
+                {
+                    copyBtn.Content = "Copy";
+                    reset.Stop();
+                };
+                reset.Start();
+            }
+            catch
+            {
+                // Ignore clipboard lock
+            }
+        };
+        Grid.SetColumn(copyBtn, 1);
+        headerGrid.Children.Add(copyBtn);
+
+        var headerBorder = new Border
+        {
+            Background = CodeHeaderBackground,
+            BorderBrush = CodeBorderBrush,
+            BorderThickness = new Thickness(0, 0, 0, 1),
+            CornerRadius = new CornerRadius(7, 7, 0, 0),
+            Padding = new Thickness(10, 4, 6, 4),
+            Child = headerGrid
+        };
+
         var textBox = new TextBox
         {
             Text = code,
             FontFamily = MonospaceFont,
-            FontSize = 12,
-            Background = CodeBlockBackground,
+            FontSize = 11.8,
+            Background = Brushes.Transparent,
             Foreground = CodeBlockForeground,
             BorderThickness = new Thickness(0),
-            Padding = new Thickness(12, 8, 12, 8),
+            Padding = new Thickness(11, 8, 11, 9),
             IsReadOnly = true,
             TextWrapping = TextWrapping.Wrap,
-            AcceptsReturn = true,
+            AcceptsReturn = true
         };
 
-        var border = new Border
+        var stack = new StackPanel();
+        stack.Children.Add(headerBorder);
+        stack.Children.Add(textBox);
+
+        var outerBorder = new Border
         {
-            Child = textBox,
-            CornerRadius = new CornerRadius(6),
-            Margin = new Thickness(0, 4, 0, 4),
-            Background = CodeBlockBackground
+            Child = stack,
+            CornerRadius = new CornerRadius(8),
+            Margin = new Thickness(0, 6, 0, 6),
+            Background = CodeBlockBackground,
+            BorderBrush = CodeBorderBrush,
+            BorderThickness = new Thickness(1)
         };
 
-        return new BlockUIContainer(border);
+        return new BlockUIContainer(outerBorder);
     }
 
-    /// <summary>
-    /// Parses inline markdown formatting into WPF Inline elements.
-    /// Handles: bold (**), italic (*), inline code (`), and links ([text](url)).
-    /// </summary>
     private static IEnumerable<Inline> ParseInlines(string text)
     {
-        // Pattern handles: **bold**, *italic*, `code`, [link text](url)
-        // Order matters: **bold** must be matched before *italic*
-        var pattern = @"(\*\*(.+?)\*\*)|(\*(.+?)\*)|(`(.+?)`)|(\[(.+?)\]\((.+?)\))";
+        var pattern = @"(\*\*(.+?)\*\*)|(\*(.+?)\*)|(`([^`]+?)`)|(\[(.+?)\]\((.+?)\))";
         int lastIndex = 0;
         var inlines = new List<Inline>();
 
         foreach (Match match in Regex.Matches(text, pattern))
         {
-            // Add any plain text before this match
             if (match.Index > lastIndex)
-            {
                 inlines.Add(new Run(text[lastIndex..match.Index]));
-            }
 
             if (match.Groups[1].Success) // **bold**
             {
@@ -231,56 +376,57 @@ public class MarkdownTextBlock : RichTextBox
             }
             else if (match.Groups[5].Success) // `inline code`
             {
-                var codeRun = new Run(match.Groups[6].Value)
+                var codeRun = new Run($" {match.Groups[6].Value} ")
                 {
                     FontFamily = MonospaceFont,
                     Background = InlineCodeBackground,
-                    FontSize = 11.5
+                    Foreground = InlineCodeForeground,
+                    FontSize = 11.8
                 };
-                // Wrap with thin spaces for visual padding
-                inlines.Add(new Run("\u2009"));
                 inlines.Add(codeRun);
-                inlines.Add(new Run("\u2009"));
             }
             else if (match.Groups[7].Success) // [text](url)
             {
                 var linkText = match.Groups[8].Value;
                 var url = match.Groups[9].Value;
+                var validUri = Uri.TryCreate(url, UriKind.Absolute, out var uri)
+                               && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps)
+                    ? uri
+                    : null;
+
                 var hyperlink = new Hyperlink(new Run(linkText))
                 {
-                    NavigateUri = Uri.TryCreate(url, UriKind.Absolute, out var uri) ? uri : null,
+                    NavigateUri = validUri,
+                    Foreground = LinkForeground,
                     ToolTip = url
                 };
-                hyperlink.RequestNavigate += (_, e) =>
+                if (validUri != null)
                 {
-                    try
+                    hyperlink.RequestNavigate += (_, e) =>
                     {
-                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                        try
                         {
-                            FileName = e.Uri.AbsoluteUri,
-                            UseShellExecute = true
-                        });
-                    }
-                    catch { /* best-effort */ }
-                    e.Handled = true;
-                };
+                            Process.Start(new ProcessStartInfo
+                            {
+                                FileName = e.Uri.AbsoluteUri,
+                                UseShellExecute = true
+                            });
+                        }
+                        catch { /* best-effort */ }
+                        e.Handled = true;
+                    };
+                }
                 inlines.Add(hyperlink);
             }
 
             lastIndex = match.Index + match.Length;
         }
 
-        // Remaining plain text after last match
         if (lastIndex < text.Length)
-        {
             inlines.Add(new Run(text[lastIndex..]));
-        }
 
-        // If nothing was parsed, return the original text as a single Run
         if (inlines.Count == 0)
-        {
             inlines.Add(new Run(text));
-        }
 
         return inlines;
     }

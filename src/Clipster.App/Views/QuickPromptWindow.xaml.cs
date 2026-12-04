@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media.Animation;
 
 namespace Clipster.App.Views;
 
@@ -12,6 +13,11 @@ public partial class QuickPromptWindow : Window
     public QuickPromptWindow()
     {
         InitializeComponent();
+        Loaded += (_, _) =>
+        {
+            if (Resources["SpotlightIn"] is Storyboard sb)
+                sb.Begin(this);
+        };
         ContentRendered += (_, _) =>
         {
             Activate();

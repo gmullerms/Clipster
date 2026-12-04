@@ -26,6 +26,7 @@
 
         <!-- Clipster Character -->
         <Grid Grid.Row="1" x:Name="CharacterHost"
+              HorizontalAlignment="Left"
               Cursor="Hand"
               MouseLeftButtonDown="Clipster_MouseLeftButtonDown">
 

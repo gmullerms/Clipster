@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media.Animation;
 using Clipster.Core.Models;
 
@@ -8,6 +9,7 @@ namespace Clipster.App.Controls;
 public partial class ClassicClipsterControl : UserControl
 {
     private Storyboard? _currentStoryboard;
+    private AnimationState _currentState = AnimationState.Idle;
 
     public event EventHandler? AnimationCompleted;
 
@@ -19,6 +21,7 @@ public partial class ClassicClipsterControl : UserControl
 
     public void PlayState(AnimationState state)
     {
+        _currentState = state;
         _currentStoryboard?.Stop(this);
         ResetTransforms();
 
@@ -54,10 +57,31 @@ public partial class ClassicClipsterControl : UserControl
         }
     }
 
+    public void SetEyeOffset(double offsetX, double offsetY)
+    {
+        if (_currentState != AnimationState.Idle) return;
+        LeftPupilPos.X = offsetX;
+        LeftPupilPos.Y = offsetY;
+        RightPupilPos.X = offsetX;
+        RightPupilPos.Y = offsetY;
+    }
+
     public void StopAnimation()
     {
         _currentStoryboard?.Stop(this);
         ResetTransforms();
+    }
+
+    private void OnCharacterMouseEnter(object sender, MouseEventArgs e)
+    {
+        if (Resources["HoverEnterAnimation"] is Storyboard sb)
+            sb.Begin(this, true);
+    }
+
+    private void OnCharacterMouseLeave(object sender, MouseEventArgs e)
+    {
+        if (Resources["HoverLeaveAnimation"] is Storyboard sb)
+            sb.Begin(this, true);
     }
 
     private void ResetTransforms()
@@ -71,5 +95,9 @@ public partial class ClassicClipsterControl : UserControl
         RightPupilPos.Y = 0;
         LeftEyeScale.ScaleY = 1;
         RightEyeScale.ScaleY = 1;
+        LeftBrowPos.Y = 0;
+        RightBrowPos.Y = 0;
+        ClassicShadow.Opacity = 0.28;
+        ClassicAura.Opacity = 0.32;
     }
 }

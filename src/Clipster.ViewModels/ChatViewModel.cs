@@ -14,6 +14,7 @@ public partial class ChatViewModel : ObservableObject
     private readonly IScreenCaptureService? _screenCaptureService;
     private readonly IOcrService? _ocrService;
     private readonly List<ChatMessage> _conversationHistory = new();
+    private CancellationTokenSource? _activeCts;
 
     [ObservableProperty]
     private string _userInput = string.Empty;
@@ -72,6 +73,11 @@ public partial class ChatViewModel : ObservableObject
         StatusText = "Thinking...";
         _animationService.TransitionTo(AnimationState.Thinking);
 
+        _activeCts?.Cancel();
+        _activeCts?.Dispose();
+        _activeCts = new CancellationTokenSource();
+        var ct = _activeCts.Token;
+
         try
         {
             var historyToSend = _conversationHistory.Count > 20
@@ -89,7 +95,7 @@ public partial class ChatViewModel : ObservableObject
             var sb = new StringBuilder();
             var firstChunk = true;
 
-            await foreach (var chunk in _aiService.ChatStreamAsync(historyToSend))
+            await foreach (var chunk in _aiService.ChatStreamAsync(historyToSend, ct))
             {
                 if (firstChunk)
                 {
@@ -101,13 +107,8 @@ public partial class ChatViewModel : ObservableObject
                 sb.Append(chunk);
                 var fullText = sb.ToString();
 
-                // Update the message in-place
-                Messages[^1] = new ChatMessage
-                {
-                    Role = ChatRole.Assistant,
-                    Content = fullText,
-                    Timestamp = assistantMessage.Timestamp
-                };
+                // Update in-place without recreating the WPF item container
+                assistantMessage.Content = fullText;
 
                 StreamingUpdate?.Invoke(this, fullText);
             }
@@ -121,6 +122,18 @@ public partial class ChatViewModel : ObservableObject
 
             UpdateTokenInfo();
             StatusText = "Ready to help!";
+        }
+        catch (OperationCanceledException)
+        {
+            if (Messages.Count > 0 && Messages[^1].Role == ChatRole.Assistant)
+            {
+                if (string.IsNullOrEmpty(Messages[^1].Content))
+                    Messages.RemoveAt(Messages.Count - 1);
+                else
+                    _conversationHistory.Add(new ChatMessage { Role = ChatRole.Assistant, Content = Messages[^1].Content });
+            }
+            StatusText = "Stopped";
+            _animationService.TransitionTo(AnimationState.Idle);
         }
         catch (InvalidOperationException ex) when (ex.Message.Contains("API key"))
         {
@@ -153,6 +166,31 @@ public partial class ChatViewModel : ObservableObject
         {
             IsBusy = false;
         }
+    }
+
+    [RelayCommand]
+    private void Stop()
+    {
+        _activeCts?.Cancel();
+    }
+
+    [RelayCommand]
+    private void ClearChat()
+    {
+        _activeCts?.Cancel();
+        Messages.Clear();
+        _conversationHistory.Clear();
+        TokenInfo = string.Empty;
+        StatusText = "Ready to help!";
+        _animationService.TransitionTo(AnimationState.Idle);
+    }
+
+    [RelayCommand]
+    private async Task SendStarter(string prompt)
+    {
+        if (IsBusy || string.IsNullOrWhiteSpace(prompt)) return;
+        UserInput = prompt;
+        await Send();
     }
 
     [RelayCommand(CanExecute = nameof(CanAnalyze))]

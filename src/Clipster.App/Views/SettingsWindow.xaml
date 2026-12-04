@@ -3,96 +3,48 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:models="clr-namespace:Clipster.Core.Models;assembly=Clipster.Core"
         Title="Clipster Settings"
-        Width="480" Height="620"
+        Icon="pack://application:,,,/Clipster.App;component/Resources/clipster.ico"
+        Width="490" Height="700"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
         AllowsTransparency="True"
-        Background="Transparent">
+        Background="Transparent"
+        KeyDown="Window_KeyDown">
 
     <Window.Resources>
-        <!-- Dark ComboBox style -->
-        <Style x:Key="DarkComboBox" TargetType="ComboBox">
-            <Setter Property="Foreground" Value="#FFE0E0F0"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="Padding" Value="10,8"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ComboBox">
-                        <Grid>
-                            <ToggleButton x:Name="ToggleBtn" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
-                                          ClickMode="Press" Focusable="False">
-                                <ToggleButton.Template>
-                                    <ControlTemplate TargetType="ToggleButton">
-                                        <Border Background="#FF2A2A40" BorderBrush="#FF3A3A5C" BorderThickness="1" CornerRadius="8" Padding="10,8">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                </Grid.ColumnDefinitions>
-                                                <ContentPresenter Grid.Column="0"/>
-                                                <Path Grid.Column="1" Data="M 0,0 L 4,4 L 8,0" Stroke="#FF888899" StrokeThickness="1.5"
-                                                      VerticalAlignment="Center" Margin="8,0,0,0"/>
-                                            </Grid>
-                                        </Border>
-                                    </ControlTemplate>
-                                </ToggleButton.Template>
-                            </ToggleButton>
-                            <ContentPresenter x:Name="ContentSite" IsHitTestVisible="False"
-                                              Content="{TemplateBinding SelectionBoxItem}"
-                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
-                                              Margin="12,8,28,8" VerticalAlignment="Center"
-                                              HorizontalAlignment="Left"/>
-                            <Popup x:Name="Popup" IsOpen="{TemplateBinding IsDropDownOpen}"
-                                   Placement="Bottom" Focusable="False" AllowsTransparency="True" PopupAnimation="Slide">
-                                <Border Background="#FF2A2A40" BorderBrush="#FF3A3A5C" BorderThickness="1"
-                                        CornerRadius="8" Margin="0,2,0,0" Padding="4">
-                                    <ScrollViewer MaxHeight="200">
-                                        <StackPanel IsItemsHost="True"/>
-                                    </ScrollViewer>
-                                </Border>
-                            </Popup>
-                        </Grid>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
+        <Storyboard x:Key="WindowFadeIn">
+            <DoubleAnimation Storyboard.TargetName="WindowFrame"
+                             Storyboard.TargetProperty="Opacity"
+                             From="0" To="1" Duration="0:0:0.2">
+                <DoubleAnimation.EasingFunction>
+                    <CubicEase EasingMode="EaseOut"/>
+                </DoubleAnimation.EasingFunction>
+            </DoubleAnimation>
+        </Storyboard>
+
+        <Style x:Key="SettingsCard" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource SurfaceElevatedBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderSubtleBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="13"/>
+            <Setter Property="Padding" Value="14,10"/>
         </Style>
-        <Style x:Key="DarkComboBoxItem" TargetType="ComboBoxItem">
-            <Setter Property="Foreground" Value="#FFE0E0F0"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="Padding" Value="10,6"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ComboBoxItem">
-                        <Border x:Name="Bd" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#FF3A3A5C"/>
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Bd" Property="Background" Value="#FF4472C4"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <!-- Section label style -->
-        <Style x:Key="SectionLabel" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="#FFB0B0C0"/>
-            <Setter Property="Margin" Value="0,14,0,6"/>
+
+        <Style x:Key="FeatureRowBorder" TargetType="Border">
+            <Setter Property="Padding" Value="2,7"/>
+            <Setter Property="BorderBrush" Value="#FF282C46"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
         </Style>
     </Window.Resources>
 
-    <Border CornerRadius="16" Background="#FF1E1E2E" Margin="10"
-            BorderBrush="#FF3A3A5C" BorderThickness="1">
-        <Border.Effect>
-            <DropShadowEffect BlurRadius="20" ShadowDepth="4" Opacity="0.5" Color="#000000"/>
-        </Border.Effect>
+    <Border x:Name="WindowFrame"
+            CornerRadius="18"
+            Background="{StaticResource SurfaceBaseBrush}"
+            Margin="12"
+            BorderBrush="{StaticResource GlassBorderGradientBrush}"
+            BorderThickness="1.2"
+            Effect="{StaticResource WindowShadow}">
 
         <Grid>
             <Grid.RowDefinitions>
@@ -101,163 +53,237 @@
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <!-- Header -->
-            <Border Grid.Row="0" CornerRadius="16,16,0,0" Padding="16,12"
+            <!-- ==================== HEADER ==================== -->
+            <Border Grid.Row="0" CornerRadius="17,17,0,0" Padding="18,14"
+                    Background="{StaticResource AccentHeaderGradientBrush}"
                     MouseLeftButtonDown="Header_MouseLeftButtonDown">
-                <Border.Background>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                        <GradientStop Color="#FF4472C4" Offset="0"/>
-                        <GradientStop Color="#FF6B5CE7" Offset="1"/>
-                    </LinearGradientBrush>
-                </Border.Background>
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                        <TextBlock Text="&#x2699;&#xFE0F; Settings" FontSize="16" FontWeight="Bold" Foreground="White"/>
-                        <TextBlock Text="Configure your AI assistant" FontSize="10" Foreground="#B0FFFFFF"/>
+                        <TextBlock Text="Settings" FontSize="16" FontWeight="Bold" Foreground="White"/>
+                        <TextBlock Text="Customize your AI provider, style, and desktop features"
+                                   FontSize="11" Foreground="#C8FFFFFF" Margin="0,2,0,0"/>
                     </StackPanel>
-                    <Button Grid.Column="1" Content="&#x2715;" FontSize="14"
-                            Foreground="#B0FFFFFF" Background="Transparent" BorderThickness="0"
-                            Cursor="Hand" Padding="8,4" Click="CloseButton_Click" VerticalAlignment="Top">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
-                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter Property="Background" Value="#30FFFFFF"/>
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Button.Template>
-                    </Button>
+                    <Button Grid.Column="1" Content="&#x2715;" FontSize="13"
+                            Style="{StaticResource CloseIconButton}"
+                            Click="CloseButton_Click" VerticalAlignment="Top"
+                            ToolTip="Close (Esc)"/>
                 </Grid>
             </Border>
 
-            <!-- Settings form -->
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="20,4">
+            <!-- ==================== SETTINGS CONTENT ==================== -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                          Background="{StaticResource SurfaceSolidBrush}"
+                          Padding="18,6,14,16">
                 <StackPanel>
 
-                    <!-- LLM Provider -->
-                    <TextBlock Text="AI Provider" Style="{StaticResource SectionLabel}"/>
-                    <StackPanel Orientation="Horizontal">
-                        <RadioButton Content=" OpenAI" GroupName="Provider"
-                                     IsChecked="{Binding Provider, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static models:LlmProvider.OpenAI}}"
-                                     Margin="0,0,16,0" FontSize="13" Foreground="#FFD0D0E0"/>
-                        <RadioButton Content=" Claude" GroupName="Provider"
-                                     IsChecked="{Binding Provider, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static models:LlmProvider.Claude}}"
-                                     Margin="0,0,16,0" FontSize="13" Foreground="#FFD0D0E0"/>
-                        <RadioButton Content=" Ollama (Local)" GroupName="Provider"
-                                     IsChecked="{Binding Provider, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static models:LlmProvider.Ollama}}"
-                                     FontSize="13" Foreground="#FFD0D0E0"/>
-                    </StackPanel>
+                    <!-- AI PROVIDER SECTION -->
+                    <TextBlock Text="AI PROVIDER" Style="{StaticResource CardTitle}"/>
 
-                    <!-- OpenAI settings -->
-                    <TextBlock Text="OpenAI API Key" Style="{StaticResource SectionLabel}"/>
-                    <Border Background="#FF2A2A40" CornerRadius="8" BorderBrush="#FF3A3A5C" BorderThickness="1">
-                        <PasswordBox x:Name="ApiKeyBox" Padding="10,8" FontSize="13"
-                                     Foreground="#FFE0E0F0" Background="Transparent" BorderThickness="0"
-                                     PasswordChanged="ApiKeyBox_PasswordChanged"/>
+                    <!-- Segmented provider switcher -->
+                    <Border Background="#FF191C2F" BorderBrush="{StaticResource BorderSubtleBrush}"
+                            BorderThickness="1" CornerRadius="11" Padding="4" Margin="0,0,0,10">
+                        <UniformGrid Columns="3">
+                            <RadioButton Content="OpenAI" GroupName="Provider"
+                                         Style="{StaticResource SegmentedPillRadio}"
+                                         IsChecked="{Binding Provider, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static models:LlmProvider.OpenAI}}"/>
+                            <RadioButton Content="Claude" GroupName="Provider"
+                                         Style="{StaticResource SegmentedPillRadio}"
+                                         IsChecked="{Binding Provider, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static models:LlmProvider.Claude}}"/>
+                            <RadioButton Content="Ollama (Local)" GroupName="Provider"
+                                         Style="{StaticResource SegmentedPillRadio}"
+                                         IsChecked="{Binding Provider, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static models:LlmProvider.Ollama}}"/>
+                        </UniformGrid>
                     </Border>
 
-                    <TextBlock Text="OpenAI Model" Style="{StaticResource SectionLabel}"/>
-                    <ComboBox SelectedValue="{Binding ModelName}" SelectedValuePath="Content"
-                              Style="{StaticResource DarkComboBox}" ItemContainerStyle="{StaticResource DarkComboBoxItem}">
-                        <ComboBoxItem Content="gpt-4o"/>
-                        <ComboBoxItem Content="gpt-4o-mini"/>
-                        <ComboBoxItem Content="gpt-4-turbo"/>
-                        <ComboBoxItem Content="gpt-3.5-turbo"/>
-                    </ComboBox>
+                    <!-- OpenAI Provider Card -->
+                    <Border Style="{StaticResource SettingsCard}"
+                            Visibility="{Binding Provider, Converter={StaticResource EnumToVis}, ConverterParameter={x:Static models:LlmProvider.OpenAI}}">
+                        <StackPanel>
+                            <TextBlock Text="OpenAI API Key" Style="{StaticResource SectionLabel}" Margin="0,0,0,6"/>
+                            <Border Style="{StaticResource DarkInputBorder}">
+                                <PasswordBox x:Name="ApiKeyBox" Style="{StaticResource DarkPasswordBox}"
+                                             PasswordChanged="ApiKeyBox_PasswordChanged"/>
+                            </Border>
 
-                    <!-- Claude settings -->
-                    <TextBlock Text="Claude API Key" Style="{StaticResource SectionLabel}"/>
-                    <Border Background="#FF2A2A40" CornerRadius="8" BorderBrush="#FF3A3A5C" BorderThickness="1">
-                        <PasswordBox x:Name="ClaudeKeyBox" Padding="10,8" FontSize="13"
-                                     Foreground="#FFE0E0F0" Background="Transparent" BorderThickness="0"
-                                     PasswordChanged="ClaudeKeyBox_PasswordChanged"/>
+                            <TextBlock Text="Model" Style="{StaticResource SectionLabel}"/>
+                            <ComboBox SelectedValue="{Binding ModelName}" SelectedValuePath="Content"
+                                      Style="{StaticResource DarkComboBox}"
+                                      ItemContainerStyle="{StaticResource DarkComboBoxItem}">
+                                <ComboBoxItem Content="gpt-4o"/>
+                                <ComboBoxItem Content="gpt-4o-mini"/>
+                                <ComboBoxItem Content="gpt-4.1"/>
+                                <ComboBoxItem Content="gpt-4.1-mini"/>
+                                <ComboBoxItem Content="o4-mini"/>
+                                <ComboBoxItem Content="gpt-4-turbo"/>
+                                <ComboBoxItem Content="gpt-3.5-turbo"/>
+                            </ComboBox>
+                        </StackPanel>
                     </Border>
 
-                    <TextBlock Text="Claude Model" Style="{StaticResource SectionLabel}"/>
-                    <ComboBox SelectedValue="{Binding ClaudeModelName}" SelectedValuePath="Content"
-                              Style="{StaticResource DarkComboBox}" ItemContainerStyle="{StaticResource DarkComboBoxItem}">
-                        <ComboBoxItem Content="claude-sonnet-4-20250514"/>
-                        <ComboBoxItem Content="claude-opus-4-20250514"/>
-                        <ComboBoxItem Content="claude-haiku-4-20250414"/>
-                    </ComboBox>
+                    <!-- Claude Provider Card -->
+                    <Border Style="{StaticResource SettingsCard}"
+                            Visibility="{Binding Provider, Converter={StaticResource EnumToVis}, ConverterParameter={x:Static models:LlmProvider.Claude}}">
+                        <StackPanel>
+                            <TextBlock Text="Anthropic Claude API Key" Style="{StaticResource SectionLabel}" Margin="0,0,0,6"/>
+                            <Border Style="{StaticResource DarkInputBorder}">
+                                <PasswordBox x:Name="ClaudeKeyBox" Style="{StaticResource DarkPasswordBox}"
+                                             PasswordChanged="ClaudeKeyBox_PasswordChanged"/>
+                            </Border>
 
-                    <!-- Ollama settings -->
-                    <TextBlock Text="Ollama Endpoint" Style="{StaticResource SectionLabel}"/>
-                    <Border Background="#FF2A2A40" CornerRadius="8" BorderBrush="#FF3A3A5C" BorderThickness="1">
-                        <TextBox Text="{Binding OllamaEndpoint}" Padding="10,8" FontSize="13"
-                                 Foreground="#FFE0E0F0" Background="Transparent" BorderThickness="0"
-                                 CaretBrush="#FF6B5CE7"/>
+                            <TextBlock Text="Model" Style="{StaticResource SectionLabel}"/>
+                            <ComboBox SelectedValue="{Binding ClaudeModelName}" SelectedValuePath="Content"
+                                      Style="{StaticResource DarkComboBox}"
+                                      ItemContainerStyle="{StaticResource DarkComboBoxItem}">
+                                <ComboBoxItem Content="claude-sonnet-4-20250514"/>
+                                <ComboBoxItem Content="claude-opus-4-20250514"/>
+                                <ComboBoxItem Content="claude-haiku-4-20250414"/>
+                            </ComboBox>
+                        </StackPanel>
                     </Border>
 
-                    <TextBlock Text="Ollama Model" Style="{StaticResource SectionLabel}"/>
-                    <Border Background="#FF2A2A40" CornerRadius="8" BorderBrush="#FF3A3A5C" BorderThickness="1">
-                        <TextBox Text="{Binding OllamaModelName}" Padding="10,8" FontSize="13"
-                                 Foreground="#FFE0E0F0" Background="Transparent" BorderThickness="0"
-                                 CaretBrush="#FF6B5CE7"/>
+                    <!-- Ollama Provider Card -->
+                    <Border Style="{StaticResource SettingsCard}"
+                            Visibility="{Binding Provider, Converter={StaticResource EnumToVis}, ConverterParameter={x:Static models:LlmProvider.Ollama}}">
+                        <StackPanel>
+                            <TextBlock Text="Ollama Endpoint" Style="{StaticResource SectionLabel}" Margin="0,0,0,6"/>
+                            <Border Style="{StaticResource DarkInputBorder}">
+                                <TextBox Text="{Binding OllamaEndpoint, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource DarkTextBox}"/>
+                            </Border>
+
+                            <TextBlock Text="Local Model Name" Style="{StaticResource SectionLabel}"/>
+                            <Border Style="{StaticResource DarkInputBorder}">
+                                <TextBox Text="{Binding OllamaModelName, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource DarkTextBox}"/>
+                            </Border>
+                        </StackPanel>
                     </Border>
 
-                    <!-- Character Style -->
-                    <TextBlock Text="Character Style" Style="{StaticResource SectionLabel}"/>
-                    <StackPanel Orientation="Horizontal">
-                        <RadioButton Content=" Classic"
-                                     IsChecked="{Binding CharacterStyle, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static models:CharacterStyle.Classic}}"
-                                     Margin="0,0,20,0" FontSize="13" Foreground="#FFD0D0E0"/>
-                        <RadioButton Content=" Modern"
-                                     IsChecked="{Binding CharacterStyle, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static models:CharacterStyle.Modern}}"
-                                     FontSize="13" Foreground="#FFD0D0E0"/>
-                    </StackPanel>
+                    <!-- APPEARANCE SECTION -->
+                    <TextBlock Text="APPEARANCE" Style="{StaticResource CardTitle}"/>
+                    <Border Style="{StaticResource SettingsCard}">
+                        <StackPanel>
+                            <TextBlock Text="Character Style" FontSize="12.5" FontWeight="Medium"
+                                       Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,8"/>
+                            <Border Background="#FF161829" BorderBrush="{StaticResource BorderSubtleBrush}"
+                                    BorderThickness="1" CornerRadius="10" Padding="3">
+                                <UniformGrid Columns="2">
+                                    <RadioButton Content="Modern (Glossy Indigo)" GroupName="CharacterStyle"
+                                                 Style="{StaticResource SegmentedPillRadio}"
+                                                 IsChecked="{Binding CharacterStyle, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static models:CharacterStyle.Modern}}"/>
+                                    <RadioButton Content="Classic (Retro Chrome)" GroupName="CharacterStyle"
+                                                 Style="{StaticResource SegmentedPillRadio}"
+                                                 IsChecked="{Binding CharacterStyle, Converter={StaticResource EnumToBoolConverter}, ConverterParameter={x:Static models:CharacterStyle.Classic}}"/>
+                                </UniformGrid>
+                            </Border>
+                        </StackPanel>
+                    </Border>
 
-                    <!-- Feature toggles -->
-                    <TextBlock Text="Features" Style="{StaticResource SectionLabel}"/>
-                    <CheckBox Content=" Clipboard monitoring" IsChecked="{Binding EnableClipboardMonitoring}"
-                              Margin="0,4" FontSize="13" Foreground="#FFD0D0E0"/>
-                    <CheckBox Content=" Proactive tips" IsChecked="{Binding EnableProactiveTips}"
-                              Margin="0,4" FontSize="13" Foreground="#FFD0D0E0"/>
-                    <CheckBox Content=" Screen reading (OCR)" IsChecked="{Binding EnableOcr}"
-                              Margin="0,4" FontSize="13" Foreground="#FFD0D0E0"/>
-                    <CheckBox Content=" Screen watcher" IsChecked="{Binding EnableScreenWatcher}"
-                              Margin="0,4" FontSize="13" Foreground="#FFD0D0E0"/>
+                    <!-- FEATURES SECTION -->
+                    <TextBlock Text="DESKTOP FEATURES" Style="{StaticResource CardTitle}"/>
+                    <Border Style="{StaticResource SettingsCard}" Padding="14,4">
+                        <StackPanel>
+                            <!-- Clipboard monitoring -->
+                            <Border Style="{StaticResource FeatureRowBorder}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="Clipboard monitoring" FontSize="13" FontWeight="Medium"
+                                                   Foreground="{StaticResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="Suggest actions when you copy code, JSON, or text" FontSize="11"
+                                                   Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}"
+                                              IsChecked="{Binding EnableClipboardMonitoring}"/>
+                                </Grid>
+                            </Border>
+
+                            <!-- Proactive tips -->
+                            <Border Style="{StaticResource FeatureRowBorder}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="Proactive tips" FontSize="13" FontWeight="Medium"
+                                                   Foreground="{StaticResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="Occasionally pop up with productivity shortcuts" FontSize="11"
+                                                   Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}"
+                                              IsChecked="{Binding EnableProactiveTips}"/>
+                                </Grid>
+                            </Border>
+
+                            <!-- Screen reading (OCR) -->
+                            <Border Style="{StaticResource FeatureRowBorder}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="Screen reading (OCR)" FontSize="13" FontWeight="Medium"
+                                                   Foreground="{StaticResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="Allow Clipster to inspect your screen when asked" FontSize="11"
+                                                   Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}"
+                                              IsChecked="{Binding EnableOcr}"/>
+                                </Grid>
+                            </Border>
+
+                            <!-- Screen watcher -->
+                            <Border Padding="2,9">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="Screen watcher" FontSize="13" FontWeight="Medium"
+                                                   Foreground="{StaticResource TextPrimaryBrush}"/>
+                                        <TextBlock Text="Periodically check for errors or ways to help" FontSize="11"
+                                                   Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <CheckBox Grid.Column="1" Style="{StaticResource ToggleSwitch}"
+                                              IsChecked="{Binding EnableScreenWatcher}"/>
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </ScrollViewer>
 
-            <!-- Footer -->
-            <Border Grid.Row="2" CornerRadius="0,0,16,16" Background="#FF252538" Padding="16,12">
+            <!-- ==================== FOOTER ==================== -->
+            <Border Grid.Row="2" CornerRadius="0,0,17,17"
+                    Background="{StaticResource SurfaceHeaderBrush}"
+                    BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0"
+                    Padding="18,12">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="0" Text="{Binding StatusMessage}"
-                               Foreground="#FF6B5CE7" VerticalAlignment="Center" FontSize="12"/>
-                    <Button Grid.Column="1" Content="Save Settings" Command="{Binding SaveCommand}"
-                            Cursor="Hand" Padding="20,8" FontSize="13" Foreground="White" FontWeight="SemiBold">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border x:Name="Bd" CornerRadius="10" Padding="{TemplateBinding Padding}">
-                                    <Border.Background>
-                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                            <GradientStop Color="#FF4472C4" Offset="0"/>
-                                            <GradientStop Color="#FF6B5CE7" Offset="1"/>
-                                        </LinearGradientBrush>
-                                    </Border.Background>
-                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="Bd" Property="Opacity" Value="0.85"/>
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Button.Template>
-                    </Button>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center"
+                                Visibility="{Binding StatusMessage, Converter={StaticResource NonEmptyToVis}}">
+                        <Ellipse Width="7" Height="7" Fill="{StaticResource SuccessBrush}" Margin="0,0,7,0"/>
+                        <TextBlock Text="{Binding StatusMessage}"
+                                   Foreground="{StaticResource SuccessBrush}"
+                                   FontWeight="Medium" FontSize="12"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="Save Settings"
+                            Command="{Binding SaveCommand}"
+                            Style="{StaticResource PrimaryButton}"
+                            Padding="22,9"/>
                 </Grid>
             </Border>
         </Grid>

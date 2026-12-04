@@ -320,8 +320,24 @@ public partial class App : Application
 
     private void SetupTrayIcon()
     {
+        System.Drawing.Icon? appIcon = null;
+        try
+        {
+            var streamInfo = GetResourceStream(new Uri("pack://application:,,,/Clipster.App;component/Resources/clipster.ico"));
+            if (streamInfo != null)
+            {
+                using var stream = streamInfo.Stream;
+                appIcon = new System.Drawing.Icon(stream);
+            }
+        }
+        catch
+        {
+            // Fall back gracefully if icon resource cannot be loaded
+        }
+
         _trayIcon = new TaskbarIcon
         {
+            Icon = appIcon,
             ToolTipText = "Clipster - AI Assistant (Ctrl+Shift+Space)",
             ContextMenu = CreateTrayMenu()
         };
@@ -329,28 +345,39 @@ public partial class App : Application
 
     private System.Windows.Controls.ContextMenu CreateTrayMenu()
     {
-        var menu = new System.Windows.Controls.ContextMenu();
+        var menu = new System.Windows.Controls.ContextMenu
+        {
+            Style = (Style)FindResource("DarkContextMenu")
+        };
+        var itemStyle = (Style)FindResource("DarkMenuItem");
+        var sepStyle = (Style)FindResource("DarkMenuSeparator");
 
-        var quickItem = new System.Windows.Controls.MenuItem { Header = "Quick Prompt  (Ctrl+Shift+Space)" };
+        System.Windows.Controls.MenuItem MakeItem(string header) =>
+            new() { Header = header, Style = itemStyle };
+
+        System.Windows.Controls.Separator MakeSep() =>
+            new() { Style = sepStyle };
+
+        var quickItem = MakeItem("Quick Prompt  (Ctrl+Shift+Space)");
         quickItem.Click += (_, _) => OnQuickPromptHotkey(null, EventArgs.Empty);
         menu.Items.Add(quickItem);
 
-        var scanItem = new System.Windows.Controls.MenuItem { Header = "Scan Screen  (Ctrl+Shift+S)" };
+        var scanItem = MakeItem("Scan Screen  (Ctrl+Shift+S)");
         scanItem.Click += (_, _) => OnScreenScanHotkey(null, EventArgs.Empty);
         menu.Items.Add(scanItem);
 
-        var chatItem = new System.Windows.Controls.MenuItem { Header = "Open Chat" };
+        var chatItem = MakeItem("Open Chat");
         chatItem.Click += (_, _) => _host?.Services.GetRequiredService<IWindowManager>().ShowChat();
         menu.Items.Add(chatItem);
 
-        menu.Items.Add(new System.Windows.Controls.Separator());
+        menu.Items.Add(MakeSep());
 
         // Animation demo submenu
-        var animMenu = new System.Windows.Controls.MenuItem { Header = "Animations" };
+        var animMenu = MakeItem("Animations");
         foreach (var state in Enum.GetValues<AnimationState>())
         {
             var s = state;
-            var item = new System.Windows.Controls.MenuItem { Header = s.ToString() };
+            var item = MakeItem(s.ToString());
             item.Click += (_, _) =>
             {
                 var anim = _host?.Services.GetRequiredService<IAnimationService>();
@@ -363,18 +390,18 @@ public partial class App : Application
         }
         menu.Items.Add(animMenu);
 
-        menu.Items.Add(new System.Windows.Controls.Separator());
+        menu.Items.Add(MakeSep());
 
-        var showItem = new System.Windows.Controls.MenuItem { Header = "Show Clipster" };
+        var showItem = MakeItem("Show Clipster");
         showItem.Click += (_, _) => _overlayWindow?.Show();
         menu.Items.Add(showItem);
 
-        var hideItem = new System.Windows.Controls.MenuItem { Header = "Hide Clipster" };
+        var hideItem = MakeItem("Hide Clipster");
         hideItem.Click += (_, _) => _overlayWindow?.Hide();
         menu.Items.Add(hideItem);
 
         // Startup on boot toggle
-        var startupItem = new System.Windows.Controls.MenuItem { Header = "Start with Windows" };
+        var startupItem = MakeItem("Start with Windows");
         startupItem.IsCheckable = true;
         startupItem.IsChecked = IsStartupEnabled();
         startupItem.Click += (_, _) =>
@@ -386,13 +413,13 @@ public partial class App : Application
         };
         menu.Items.Add(startupItem);
 
-        var settingsItem = new System.Windows.Controls.MenuItem { Header = "Settings" };
+        var settingsItem = MakeItem("Settings");
         settingsItem.Click += (_, _) => _host?.Services.GetRequiredService<IWindowManager>().ShowSettings();
         menu.Items.Add(settingsItem);
 
-        menu.Items.Add(new System.Windows.Controls.Separator());
+        menu.Items.Add(MakeSep());
 
-        var exitItem = new System.Windows.Controls.MenuItem { Header = "Exit" };
+        var exitItem = MakeItem("Exit");
         exitItem.Click += (_, _) =>
         {
             _screenWatcher?.Dispose();

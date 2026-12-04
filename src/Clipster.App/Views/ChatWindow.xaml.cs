@@ -1,6 +1,9 @@
 using System.Collections.Specialized;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using Clipster.ViewModels;
 
 namespace Clipster.App.Views;
@@ -17,12 +20,19 @@ public partial class ChatWindow : Window
 
         _viewModel.Messages.CollectionChanged += Messages_CollectionChanged;
         _viewModel.StreamingUpdate += OnStreamingUpdate;
-        Loaded += (_, _) => InputBox.Focus();
+        Loaded += (_, _) =>
+        {
+            if (Resources["WindowFadeIn"] is Storyboard sb)
+                sb.Begin(this);
+            InputBox.Focus();
+        };
 
-        // Enable drag-drop
+        // Enable drag-drop with visual cue
         AllowDrop = true;
         Drop += OnDrop;
         DragOver += OnDragOver;
+        DragEnter += OnDragEnter;
+        DragLeave += OnDragLeave;
     }
 
     private void Messages_CollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -30,7 +40,7 @@ public partial class ChatWindow : Window
         Dispatcher.InvokeAsync(() =>
         {
             MessageScroller.ScrollToEnd();
-        }, System.Windows.Threading.DispatcherPriority.Background);
+        }, DispatcherPriority.Background);
     }
 
     private void OnStreamingUpdate(object? sender, string text)
@@ -38,7 +48,7 @@ public partial class ChatWindow : Window
         Dispatcher.InvokeAsync(() =>
         {
             MessageScroller.ScrollToEnd();
-        }, System.Windows.Threading.DispatcherPriority.Background);
+        }, DispatcherPriority.Background);
     }
 
     private void InputBox_KeyDown(object sender, KeyEventArgs e)
@@ -50,6 +60,29 @@ public partial class ChatWindow : Window
                 _viewModel.SendCommand.Execute(null);
             }
             e.Handled = true;
+        }
+    }
+
+    private void CopyMessageButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button btn && btn.Tag is string text && !string.IsNullOrEmpty(text))
+        {
+            try
+            {
+                Clipboard.SetText(text);
+                btn.Content = "Copied ✓";
+                var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.8) };
+                timer.Tick += (_, _) =>
+                {
+                    btn.Content = "Copy";
+                    timer.Stop();
+                };
+                timer.Start();
+            }
+            catch
+            {
+                // Ignore clipboard lock
+            }
         }
     }
 
@@ -66,6 +99,17 @@ public partial class ChatWindow : Window
         Close();
     }
 
+    private void OnDragEnter(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(DataFormats.FileDrop))
+            DragDropOverlay.Visibility = Visibility.Visible;
+    }
+
+    private void OnDragLeave(object sender, DragEventArgs e)
+    {
+        DragDropOverlay.Visibility = Visibility.Collapsed;
+    }
+
     private void OnDragOver(object sender, DragEventArgs e)
     {
         e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop)
@@ -76,6 +120,7 @@ public partial class ChatWindow : Window
 
     private void OnDrop(object sender, DragEventArgs e)
     {
+        DragDropOverlay.Visibility = Visibility.Collapsed;
         if (e.Data.GetDataPresent(DataFormats.FileDrop))
         {
             var files = (string[])e.Data.GetData(DataFormats.FileDrop)!;

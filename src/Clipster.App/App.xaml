@@ -10,6 +10,9 @@
             </ResourceDictionary.MergedDictionaries>
             <converters:BoolToVisibilityConverter x:Key="BoolToVis"/>
             <converters:EnumToBoolConverter x:Key="EnumToBoolConverter"/>
+            <converters:EnumToVisibilityConverter x:Key="EnumToVis"/>
+            <converters:NonEmptyToVisibilityConverter x:Key="NonEmptyToVis"/>
+            <converters:ZeroToVisibilityConverter x:Key="ZeroToVis"/>
         </ResourceDictionary>
     </Application.Resources>
 </Application>
